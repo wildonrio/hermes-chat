@@ -1,0 +1,24 @@
+# LoRA fine-tuning config for Qwen3-8B-4bit
+# Run: mlx_lm.lora --config lora_config.yaml
+
+model: "./base-model"
+train: true
+fine_tune_type: lora
+data: "./data"
+iters: 1000
+batch_size: 4
+learning_rate: 1.0e-5
+steps_per_report: 10
+steps_per_eval: 100
+save_every: 200
+max_seq_length: 2048
+adapter_path: "adapters"
+mask_prompt: true
+
+lora_parameters:
+  keys:
+    - "self_attn.q_proj"
+    - "self_attn.v_proj"
+  rank: 8
+  scale: 20.0
+  dropout: 0.0

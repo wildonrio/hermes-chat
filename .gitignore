@@ -1,0 +1,10 @@
+*.gguf
+base-model/
+adapters/
+fused-model/
+data/*.jsonl
+__pycache__/
+*.pyc
+.DS_Store
+venv/
+traces/

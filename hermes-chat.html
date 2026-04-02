@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hermes Chat</title>
+<style>
+:root {
+  --bg: #0f0f0f;
+  --surface: #1a1a1a;
+  --surface2: #242424;
+  --border: #333;
+  --text: #e0e0e0;
+  --text-dim: #888;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --user-bg: #1e293b;
+  --assistant-bg: #1a1a2e;
+  --code-bg: #0d1117;
+  --success: #22c55e;
+  --error: #ef4444;
+  --warn: #f59e0b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+header h1 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+header h1 span { color: var(--accent); }
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+select {
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  outline: none;
+}
+select:focus { border-color: var(--accent); }
+.status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--error);
+}
+.status-dot.connected { background: var(--success); }
+#chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.message {
+  max-width: 85%;
+  padding: 14px 18px;
+  border-radius: 16px;
+  line-height: 1.6;
+  font-size: 14px;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+.message.user {
+  align-self: flex-end;
+  background: var(--user-bg);
+  border-bottom-right-radius: 4px;
+}
+.message.assistant {
+  align-self: flex-start;
+  background: var(--assistant-bg);
+  border-bottom-left-radius: 4px;
+}
+.message .role {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+.message.user .role { color: #60a5fa; }
+.message.assistant .role { color: var(--accent); }
+.message code {
+  background: var(--code-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 13px;
+}
+.message pre {
+  background: var(--code-bg);
+  padding: 12px;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+.message pre code {
+  background: none;
+  padding: 0;
+}
+.message.error {
+  background: #2d1b1b;
+  border: 1px solid #ef444440;
+  color: var(--error);
+}
+.message.notice {
+  align-self: center;
+  max-width: 90%;
+  background: #1a1a2e;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  font-size: 12px;
+  padding: 8px 16px;
+  border-radius: 20px;
+  text-align: center;
+}
+.message.notice.warn {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+.typing {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 0;
+}
+.typing span {
+  width: 6px; height: 6px;
+  background: var(--text-dim);
+  border-radius: 50%;
+  animation: bounce 1.4s infinite ease-in-out;
+}
+.typing span:nth-child(1) { animation-delay: 0s; }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes bounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+#input-area {
+  padding: 16px 20px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.input-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+textarea {
+  flex: 1;
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: inherit;
+  resize: none;
+  outline: none;
+  min-height: 44px;
+  max-height: 200px;
+  line-height: 1.5;
+}
+textarea:focus { border-color: var(--accent); }
+textarea::placeholder { color: var(--text-dim); }
+button#send {
+  background: var(--accent);
+  color: white;
+  border: none;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s;
+}
+button#send:hover { background: var(--accent-hover); }
+button#send:disabled { opacity: 0.5; cursor: not-allowed; }
+button.icon-btn {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+}
+button.icon-btn:hover { color: var(--text); border-color: var(--text-dim); }
+.info-bar {
+  padding: 4px 20px;
+  font-size: 11px;
+  color: var(--text-dim);
+  text-align: center;
+  background: var(--surface);
+}
+.welcome {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-dim);
+}
+.welcome h2 {
+  font-size: 24px;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.welcome p { font-size: 14px; max-width: 600px; margin: 0 auto; line-height: 1.6; }
+.welcome .fleet-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+  letter-spacing: 0.5px;
+}
+.welcome .tasks {
+  text-align: left;
+  max-width: 540px;
+  margin: 20px auto 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 20px;
+}
+.welcome .tasks li {
+  font-size: 13px;
+  color: var(--text-dim);
+  list-style: none;
+  padding: 4px 0;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.welcome .tasks li:hover { color: var(--text); }
+.welcome .tasks li::before {
+  content: '\25B8 ';
+  color: var(--accent);
+}
+.message.tool-call {
+  align-self: center;
+  max-width: 95%;
+  background: #0d1117;
+  border: 1px solid #30363d;
+  font-family: 'SF Mono', 'Fira Code', monospace;
+  font-size: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: #8b949e;
+}
+.message.tool-call .tool-name {
+  color: #58a6ff;
+  font-weight: 600;
+}
+.message.tool-call .tool-result {
+  color: var(--success);
+  margin-top: 4px;
+  border-top: 1px solid #21262d;
+  padding-top: 4px;
+}
+.message.tool-call .tool-error {
+  color: var(--error);
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Hermes</span> Chat</h1>
+  <div class="header-controls">
+    <select id="model-select"><option value="">Loading models...</option></select>
+    <button class="icon-btn" onclick="clearChat()" title="Clear chat">&#x1f5d1;</button>
+    <div class="status">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Connecting...</span>
+    </div>
+  </div>
+</header>
+
+<div id="chat">
+</div>
+
+<div class="info-bar" id="info-bar"></div>
+
+<div id="input-area">
+  <div class="input-row">
+    <textarea id="input" placeholder="Type a message... (Shift+Enter for new line)" rows="1"></textarea>
+    <button id="send" onclick="sendMessage()">Send</button>
+  </div>
+</div>
+
+<script>
+const BACKEND = 'http://localhost:9999';   // Tool server = unified backend
+const LLM_PORT = 8899;                     // llama-server port (managed by backend)
+const LLM_URL = `http://localhost:${LLM_PORT}`;
+const OPENROUTER = 'https://openrouter.ai/api/v1';
+const OPENROUTER_KEY = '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';
+const MAX_TOOL_LOOPS = 15;
+const RAM_HEADROOM = 0.30; // Keep 30% RAM free
+
+// Cloud fallback (last resort)
+const CLOUD_MODEL = {
+  name: 'minimax/minimax-m2.7',
+  display: 'MiniMax M2.7 (cloud)',
+};
+
+// Populated from backend catalog on init
+let LOCAL_MODELS = [];       // [{name, file, ramGB}, ...]
+let systemRAM_GB = 16;
+let ramBudgetGB = 0;
+let availableLocalModels = [];
+
+let messages = [];
+let streaming = false;
+let controller = null;
+let toolServerOnline = false;
+let currentModel = null;
+let lastUserPrompt = '';
+let escalationTrace = null;
+
+const FLEET_SYSTEM_PROMPT = `You are Hermes, a corporate computer-use agent for macOS. You have real tools that ACTUALLY EXECUTE on the user's machine. When you call a tool, it runs for real.
+
+IMPORTANT: Use the provided tools to complete tasks. Do NOT describe what you would do — actually call the tools. Each tool call executes immediately and you get the real result back.
+
+Be concise. Call tools, read results, continue until the task is done.`;
+
+const TOOL_DEFINITIONS = [
+  { type: 'function', function: { name: 'open_application', description: 'Launch a macOS application by name', parameters: { type: 'object', properties: { name: { type: 'string', description: 'Application name, e.g. "Safari", "Mail", "Notes"' }}, required: ['name'] }}},
+  { type: 'function', function: { name: 'type_text', description: 'Type text into the currently focused field', parameters: { type: 'object', properties: { text: { type: 'string', description: 'Text to type' }}, required: ['text'] }}},
+  { type: 'function', function: { name: 'press_key', description: 'Press a key or keyboard shortcut', parameters: { type: 'object', properties: { key: { type: 'string', description: 'Key name: return, tab, escape, space, delete, up, down, left, right, or a letter' }, modifiers: { type: 'array', items: { type: 'string' }, description: 'Modifier keys: cmd, shift, alt, ctrl' }}, required: ['key'] }}},
+  { type: 'function', function: { name: 'click_element', description: 'Click at screen coordinates', parameters: { type: 'object', properties: { x: { type: 'number', description: 'X coordinate' }, y: { type: 'number', description: 'Y coordinate' }, description: { type: 'string', description: 'What you are clicking on' }}, required: ['x', 'y'] }}},
+  { type: 'function', function: { name: 'read_screen', description: 'Take a screenshot and get info about the frontmost app and window', parameters: { type: 'object', properties: {} }}},
+  { type: 'function', function: { name: 'switch_window', description: 'Switch to a specific application or previous window', parameters: { type: 'object', properties: { app: { type: 'string', description: 'App name to switch to. Leave empty for Cmd+Tab.' }}}}},
+  { type: 'function', function: { name: 'file_operation', description: 'Perform file system operations', parameters: { type: 'object', properties: { operation: { type: 'string', description: 'One of: create_folder, move, copy, delete, list, read, write, rename' }, path: { type: 'string', description: 'File or folder path (use ~ for home)' }, destination: { type: 'string', description: 'Destination path (for move/copy)' }, content: { type: 'string', description: 'Content to write (for write operation)' }, new_name: { type: 'string', description: 'New filename (for rename)' }}, required: ['operation', 'path'] }}},
+  { type: 'function', function: { name: 'run_command', description: 'Execute a shell/terminal command and get output', parameters: { type: 'object', properties: { command: { type: 'string', description: 'Shell command to run' }}, required: ['command'] }}},
+  { type: 'function', function: { name: 'web_navigate', description: 'Open a URL in the default browser', parameters: { type: 'object', properties: { url: { type: 'string', description: 'URL to open' }}, required: ['url'] }}},
+  { type: 'function', function: { name: 'select_menu', description: 'Click a menu item in an application', parameters: { type: 'object', properties: { app: { type: 'string', description: 'Application name' }, menu: { type: 'string', description: 'Menu name (e.g. File, Edit)' }, item: { type: 'string', description: 'Menu item name' }}, required: ['app', 'menu', 'item'] }}},
+  { type: 'function', function: { name: 'find_element', description: 'Search for a UI element by text in the frontmost app', parameters: { type: 'object', properties: { text: { type: 'string', description: 'Text to search for in UI elements' }}, required: ['text'] }}},
+  { type: 'function', function: { name: 'scroll', description: 'Scroll in the active window', parameters: { type: 'object', properties: { direction: { type: 'string', description: 'up or down' }, amount: { type: 'number', description: 'Scroll amount (default 5)' }}, required: ['direction'] }}},
+  { type: 'function', function: { name: 'drag_drop', description: 'Drag from one position to another', parameters: { type: 'object', properties: { from_x: { type: 'number' }, from_y: { type: 'number' }, to_x: { type: 'number' }, to_y: { type: 'number' }}, required: ['from_x', 'from_y', 'to_x', 'to_y'] }}},
+  { type: 'function', function: { name: 'wait', description: 'Pause for a number of seconds (max 10)', parameters: { type: 'object', properties: { seconds: { type: 'number', description: 'Seconds to wait' }}, required: ['seconds'] }}},
+];
+
+const chatEl = document.getElementById('chat');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+const modelSelect = document.getElementById('model-select');
+const statusDot = document.getElementById('status-dot');
+const statusText = document.getElementById('status-text');
+const infoBar = document.getElementById('info-bar');
+
+// ─── Backend: RAM Detection + Model Catalog ─────────────────────
+async function detectSystemRAM() {
+  try {
+    const resp = await fetch(`${BACKEND}/execute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'run_command', arguments: { command: 'sysctl -n hw.memsize' } })
+    });
+    const data = await resp.json();
+    const bytes = parseInt(data.result);
+    if (bytes > 0) systemRAM_GB = Math.round(bytes / (1024 ** 3));
+  } catch {
+    console.log('Could not detect RAM, defaulting to 16 GB');
+  }
+
+  // Fetch model catalog from backend
+  try {
+    const resp = await fetch(`${BACKEND}/model/catalog`);
+    const data = await resp.json();
+    LOCAL_MODELS = Object.entries(data.models).map(([name, info]) => ({
+      name, file: info.file, ramGB: info.ram_gb
+    })).sort((a, b) => a.ramGB - b.ramGB);
+  } catch {
+    console.log('Could not fetch model catalog');
+  }
+
+  ramBudgetGB = systemRAM_GB * (1 - RAM_HEADROOM);
+  availableLocalModels = LOCAL_MODELS.filter(m => m.ramGB <= ramBudgetGB);
+
+  console.log(`System RAM: ${systemRAM_GB} GB, Budget: ${ramBudgetGB.toFixed(1)} GB`);
+  console.log(`Available: ${availableLocalModels.map(m => `${m.name} (${m.ramGB}GB)`).join(', ') || 'none'}`);
+}
+
+// ─── Model Management (via backend) ─────────────────────────────
+async function ensureModelLoaded(modelName) {
+  // Always verify with backend — don't trust local state (server may have restarted)
+  try {
+    const resp = await fetch(`${BACKEND}/model/load`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: modelName })
+    });
+    const data = await resp.json();
+    if (data.error) { console.error('Model load error:', data.error); return false; }
+    currentModel = modelName;
+    return true;  // "already_loaded" or "loaded" — both mean ready
+  } catch (e) {
+    console.error('Model load failed:', e);
+    return false;
+  }
+}
+
+async function unloadModel() {
+  try {
+    await fetch(`${BACKEND}/model/unload`, { method: 'POST' });
+    currentModel = null;
+  } catch (e) {
+    console.warn('Could not unload model:', e);
+  }
+}
+
+// ─── Escalation Triggers ────────────────────────────────────────
+function isEscalationRequest(text) {
+  const triggers = ['that didn\'t work', 'that didnt work', 'try again', 'failed', 'wrong',
+    'not right', 'bad answer', 'do better', 'escalate', 'upgrade',
+    'use a bigger model', 'switch model', 'try harder', 'not helpful',
+    'terrible', 'useless', 'can you do better'];
+  const lower = text.toLowerCase();
+  return triggers.some(t => lower.includes(t));
+}
+
+// ─── Fleet: find next model that fits in RAM ────────────────────
+function getNextEscalationModel(currentModelName) {
+  const idx = availableLocalModels.findIndex(m => m.name === currentModelName);
+  for (let i = idx + 1; i < availableLocalModels.length; i++) {
+    return { type: 'local', ...availableLocalModels[i] };
+  }
+  if (OPENROUTER_KEY) return { type: 'cloud', name: CLOUD_MODEL.name, display: CLOUD_MODEL.display };
+  return null;
+}
+
+function getStartingModel() {
+  if (availableLocalModels.length > 0) return { type: 'local', ...availableLocalModels[0] };
+  if (OPENROUTER_KEY) return { type: 'cloud', name: CLOUD_MODEL.name, display: CLOUD_MODEL.display };
+  return null;
+}
+
+// ─── UI Helpers ─────────────────────────────────────────────────
+function isFleetMode() { return modelSelect.value === 'fleet'; }
+
+function showWelcome() {
+  const tasks = [
+    'Turn my standup notes into a recap email and send it',
+    'Organize the Q2 PDF reports from Downloads into a folder',
+    'Update the project tracker spreadsheet and export as PDF',
+    'Research competitor CRM pricing and write it up in Pages',
+    'Schedule a recurring weekly 1:1 with Lisa on my calendar',
+    'Sort through my expense receipts and total them up',
+    'Copy the onboarding checklist from our wiki into Notes',
+    'Build a Keynote presentation from my bullet point notes',
+    'Clean up my Downloads folder and free up disk space',
+    'Check on the dev server and restart it',
+    'Find the Globex contract draft and screenshot page 1',
+    'Set my Slack to focus mode and block off 2 hours on calendar',
+    'Find what is eating all my memory and kill it',
+    'Open the March expenses CSV in Numbers and sort by date',
+  ];
+  const taskListHtml = tasks.map(t =>
+    `<li onclick="document.getElementById('input').value=this.textContent;document.getElementById('input').focus()">${t}</li>`
+  ).join('');
+  const serverStatus = toolServerOnline
+    ? '<span style="color:var(--success)">Backend connected</span>'
+    : '<span style="color:var(--error)">Backend offline — run hermes-tools-server.py</span>';
+
+  const localList = availableLocalModels.map(m => `${m.name} (${m.ramGB}GB)`).join(' → ');
+  const cloudStatus = OPENROUTER_KEY ? ` → ${CLOUD_MODEL.display}` : '';
+  const fleetDesc = localList ? `${localList}${cloudStatus}` : `Cloud only: ${CLOUD_MODEL.display}`;
+
+  chatEl.innerHTML = `<div class="welcome">
+    <div class="fleet-badge">FLEET MODE + REAL TOOLS</div>
+    <h2>Welcome to Hermes Chat</h2>
+    <p>Tools are <strong>real</strong> — Hermes will actually open apps, move files, run commands on your Mac. ${serverStatus}</p>
+    <p style="margin-top:8px">System: <strong>${systemRAM_GB} GB RAM</strong> (${ramBudgetGB.toFixed(0)} GB budget, ${Math.round(RAM_HEADROOM*100)}% headroom)</p>
+    <p style="margin-top:4px">Fleet: <strong>${fleetDesc}</strong>. Say "escalate" to upgrade.</p>
+    <ul class="tasks">${taskListHtml}</ul>
+  </div>`;
+}
+
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 200) + 'px';
+});
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+async function loadModels() {
+  modelSelect.innerHTML = '';
+  const fleetOpt = document.createElement('option');
+  fleetOpt.value = 'fleet';
+  fleetOpt.textContent = 'Fleet (RAM-aware)';
+  modelSelect.appendChild(fleetOpt);
+  availableLocalModels.forEach(m => {
+    const opt = document.createElement('option');
+    opt.value = m.name;
+    opt.textContent = `${m.name} (${m.ramGB}GB)`;
+    modelSelect.appendChild(opt);
+  });
+  modelSelect.value = 'fleet';
+  if (toolServerOnline) {
+    statusDot.classList.add('connected');
+    statusText.textContent = `${systemRAM_GB}GB RAM | ${availableLocalModels.length} local models`;
+  } else {
+    statusText.textContent = 'Backend offline';
+  }
+}
+
+async function checkToolServer() {
+  try {
+    const resp = await fetch(`${BACKEND}/health`);
+    const data = await resp.json();
+    toolServerOnline = data.status === 'ok';
+  } catch {
+    toolServerOnline = false;
+  }
+}
+
+modelSelect.addEventListener('change', () => { if (messages.length === 0) showWelcome(); });
+
+function addMessage(role, content, isError = false) {
+  const welcome = chatEl.querySelector('.welcome');
+  if (welcome) welcome.remove();
+  const div = document.createElement('div');
+  div.className = `message ${role}${isError ? ' error' : ''}`;
+  div.innerHTML = `<div class="role">${role}</div><div class="content">${formatContent(content)}</div>`;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  return div;
+}
+
+function addToolCallUI(toolName, toolArgs, toolResult) {
+  const welcome = chatEl.querySelector('.welcome');
+  if (welcome) welcome.remove();
+  const div = document.createElement('div');
+  div.className = 'message tool-call';
+  const argsStr = JSON.stringify(toolArgs, null, 1).replace(/\n/g, ' ').slice(0, 120);
+  const resultClass = toolResult.startsWith('ERROR') ? 'tool-error' : 'tool-result';
+  // Linkify file paths in tool results
+  let resultHtml = toolResult.slice(0, 300).replace(
+    /(\/Users\/\w+\/[^\s<>"',]+)/g,
+    (match) => {
+      const basename = match.split('/').pop();
+      return `<a href="#" onclick="openLocalPath('${match.replace(/'/g, "\\'")}');return false" style="color:var(--success);text-decoration:underline" title="Open ${match}">${basename}</a>`;
+    }
+  );
+  div.innerHTML = `<span class="tool-name">${toolName}</span>(${argsStr})\n<div class="${resultClass}">${resultHtml}</div>`;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function addNotice(text, isWarn = false) {
+  const div = document.createElement('div');
+  div.className = `message notice${isWarn ? ' warn' : ''}`;
+  div.textContent = text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function formatContent(text) {
+  text = text.replace(/```(\w*)\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  text = text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" style="color:#60a5fa">$1</a>');
+  // Make file paths clickable — opens in Finder / default app
+  text = text.replace(/((?:\/Users\/\w+|~)\/[^\s<>"']+)/g, (match) => {
+    const resolved = match.replace(/^~/, '/Users/' + (navigator.userAgent.includes('Mac') ? 'tyleryoung' : ''));
+    const basename = resolved.split('/').pop();
+    return `<a href="#" onclick="openLocalPath('${resolved.replace(/'/g, "\\'")}');return false" style="color:#60a5fa;text-decoration:underline" title="Open ${resolved}">${basename}</a>`;
+  });
+  return text;
+}
+
+// Open a local file/folder in Finder or its default app
+async function openLocalPath(path) {
+  if (!toolServerOnline) { alert('Tool server offline'); return; }
+  // If it's a directory, reveal in Finder. If it's a file, open it.
+  const isDir = !path.match(/\.\w{1,5}$/);
+  const cmd = isDir ? `open "${path}"` : `open "${path}"`;
+  await fetch(`${BACKEND}/execute`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'run_command', arguments: { command: cmd } })
+  });
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'message assistant'; div.id = 'typing';
+  div.innerHTML = `<div class="role">assistant</div><div class="typing"><span></span><span></span><span></span></div>`;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function removeTyping() { const t = document.getElementById('typing'); if (t) t.remove(); }
+
+// ─── Tool Execution ─────────────────────────────────────────────
+async function executeTool(name, args) {
+  if (!toolServerOnline) return 'ERROR: Backend not running. Start hermes-tools-server.py';
+  try {
+    const resp = await fetch(`${BACKEND}/execute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, arguments: args })
+    });
+    const data = await resp.json();
+    return data.result || 'No result';
+  } catch (e) {
+    return `ERROR: Tool execution failed: ${e.message}`;
+  }
+}
+
+// ─── Agent Loop (llama-server — local models) ───────────────────
+async function agentLoop(model, startMessages) {
+  const loaded = await ensureModelLoaded(model);
+  if (!loaded) throw new Error(`Failed to load model: ${model}`);
+
+  let loopMessages = [...startMessages];
+  let totalTokens = 0;
+  let producedToolCalls = false;
+  const startTime = Date.now();
+
+  const tools = TOOL_DEFINITIONS.map(t => ({ type: 'function', function: t.function }));
+
+  for (let round = 0; round < MAX_TOOL_LOOPS; round++) {
+    showTyping();
+
+    // Per-request timeout: 90s max to prevent infinite thinking loops
+    const timeoutId = setTimeout(() => controller.abort(), 90000);
+    let resp;
+    try {
+      resp = await fetch(`${LLM_URL}/v1/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model,
+          messages: loopMessages,
+          tools,
+          tool_choice: 'auto',
+        }),
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    removeTyping();
+    if (!resp.ok) throw new Error(`LLM HTTP ${resp.status}`);
+
+    const data = await resp.json();
+    const choice = (data.choices || [])[0] || {};
+    const assistantMsg = choice.message || {};
+    totalTokens += (data.usage?.total_tokens || 0);
+
+    // Strip reasoning/thinking content from qwen3 models
+    let content = assistantMsg.content || '';
+    content = content.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+
+    const toolCalls = assistantMsg.tool_calls;
+
+    // If model gave text but no tools, show the text
+    if (content) addMessage('assistant', content);
+
+    if (!toolCalls || toolCalls.length === 0) {
+      // If no content and no tools, model produced only thinking — show a fallback
+      if (!content) addMessage('assistant', '(Model generated only internal reasoning — no action taken)', true);
+      messages.push({ role: 'assistant', content: content || '' });
+      const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+      const speed = data.timings ? `${data.timings.predicted_per_second?.toFixed(0) || '?'} tok/s` : '';
+      infoBar.textContent = `${model} | ${totalTokens} tokens | ${elapsed}s | ${round} tool rounds ${speed ? '| ' + speed : ''}`;
+      return { success: true, producedToolCalls, fullTrace: loopMessages };
+    }
+
+    producedToolCalls = true;
+    loopMessages.push({ role: 'assistant', content: content || null, tool_calls: toolCalls });
+
+    for (const tc of toolCalls) {
+      const fn = tc.function;
+      const toolName = fn.name;
+      const toolArgs = typeof fn.arguments === 'string' ? JSON.parse(fn.arguments) : fn.arguments;
+
+      const result = await executeTool(toolName, toolArgs);
+      addToolCallUI(toolName, toolArgs, result);
+      loopMessages.push({ role: 'tool', tool_call_id: tc.id, content: result });
+    }
+  }
+
+  addNotice('Reached maximum tool call limit (15 rounds)', true);
+  return { success: true, producedToolCalls, fullTrace: loopMessages };
+}
+
+// ─── Agent Loop (OpenRouter — cloud models) ─────────────────────
+async function cloudAgentLoop(model, startMessages) {
+  // Unload local model to free RAM while cloud handles it
+  await unloadModel();
+
+  let loopMessages = [...startMessages];
+  let totalTokens = 0;
+  let producedToolCalls = false;
+  const startTime = Date.now();
+
+  // Convert tool defs to OpenAI format
+  const tools = TOOL_DEFINITIONS.map(t => ({
+    type: 'function',
+    function: t.function
+  }));
+
+  for (let round = 0; round < MAX_TOOL_LOOPS; round++) {
+    showTyping();
+
+    const resp = await fetch(`${OPENROUTER}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${OPENROUTER_KEY}`,
+        'HTTP-Referer': 'https://hermes.local',
+        'X-Title': 'Hermes Chat',
+      },
+      body: JSON.stringify({
+        model,
+        messages: loopMessages,
+        tools,
+        tool_choice: 'auto',
+      }),
+      signal: controller.signal
+    });
+
+    removeTyping();
+    if (!resp.ok) {
+      const errBody = await resp.text();
+      throw new Error(`Cloud API ${resp.status}: ${errBody.slice(0, 200)}`);
+    }
+
+    const data = await resp.json();
+    const choice = (data.choices || [])[0] || {};
+    const assistantMsg = choice.message || {};
+    totalTokens += (data.usage?.total_tokens || 0);
+
+    // Strip <think>...</think> from MiniMax reasoning
+    let content = assistantMsg.content || '';
+    content = content.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+
+    if (content) {
+      addMessage('assistant', content);
+    }
+
+    const toolCalls = assistantMsg.tool_calls;
+    if (!toolCalls || toolCalls.length === 0) {
+      messages.push({ role: 'assistant', content: content || '' });
+      const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+      infoBar.textContent = `${CLOUD_MODEL.display} | ${totalTokens} tokens | ${elapsed}s | ${round} tool rounds`;
+      return { success: true, producedToolCalls, fullTrace: loopMessages };
+    }
+
+    producedToolCalls = true;
+
+    // Add assistant message with tool calls to history
+    loopMessages.push({
+      role: 'assistant',
+      content: content || null,
+      tool_calls: toolCalls,
+    });
+
+    // Execute each tool call locally, feed results back
+    for (const tc of toolCalls) {
+      const fn = tc.function;
+      const toolName = fn.name;
+      const toolArgs = typeof fn.arguments === 'string' ? JSON.parse(fn.arguments) : fn.arguments;
+
+      const result = await executeTool(toolName, toolArgs);
+      addToolCallUI(toolName, toolArgs, result);
+
+      loopMessages.push({
+        role: 'tool',
+        tool_call_id: tc.id,
+        content: result,
+      });
+    }
+  }
+
+  addNotice('Reached maximum tool call limit (15 rounds)', true);
+  return { success: true, producedToolCalls, fullTrace: loopMessages };
+}
+
+// ─── Save Trace for Fine-Tuning ─────────────────────────────────
+async function saveTraceForFineTuning(userPrompt, trace, teacherModel) {
+  // Save successful escalation traces so qwen3:8b can learn from them
+  const traceData = {
+    timestamp: new Date().toISOString(),
+    teacher_model: teacherModel,
+    user_prompt: userPrompt,
+    messages: trace,
+    tools: TOOL_DEFINITIONS,
+  };
+
+  try {
+    await fetch(`${BACKEND}/execute`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: 'file_operation',
+        arguments: {
+          operation: 'append',
+          path: '~/Library/Application Support/Hermes/traces/live_traces.jsonl',
+          content: JSON.stringify(traceData) + '\n',
+        }
+      })
+    });
+    console.log(`Saved training trace from ${teacherModel} for: ${userPrompt.slice(0, 50)}...`);
+  } catch (e) {
+    console.warn('Could not save training trace:', e);
+  }
+}
+
+// ─── Escalation Logic ───────────────────────────────────────────
+async function escalateAndRetry(fromModel) {
+  const next = getNextEscalationModel(fromModel);
+
+  if (!next) {
+    addNotice('All models exhausted — no cloud API key configured', true);
+    return;
+  }
+
+  if (next.type === 'local') {
+    addNotice(`Escalating to ${next.name} (${next.ramGB} GB)...`);
+  } else {
+    addNotice(`Escalating to ${next.display} (cloud)...`);
+  }
+
+  // Remove the failed assistant response from history
+  if (messages.length > 0 && messages[messages.length - 1].role === 'assistant') {
+    messages.pop();
+  }
+
+  const hist = [{ role: 'system', content: FLEET_SYSTEM_PROMPT }, ...messages];
+  let result;
+
+  try {
+    if (next.type === 'local') {
+      result = await agentLoop(next.name, hist);
+    } else {
+      result = await cloudAgentLoop(next.name, hist);
+    }
+
+    // If the bigger model succeeded with tool calls, save trace for fine-tuning qwen3:8b
+    if (result?.producedToolCalls && lastUserPrompt) {
+      await saveTraceForFineTuning(lastUserPrompt, result.fullTrace, next.name);
+    }
+  } catch (e) {
+    removeTyping();
+    if (e.name !== 'AbortError') {
+      addMessage('assistant', `Error with ${next.display || next.name}: ${e.message}`, true);
+    }
+  }
+}
+
+// ─── Send Message ───────────────────────────────────────────────
+async function sendMessage(overrideText) {
+  const text = overrideText || inputEl.value.trim();
+  if (!text || streaming) return;
+
+  const selectedModel = modelSelect.value;
+  if (!selectedModel) return;
+
+  // Handle escalation requests
+  if (isFleetMode() && !overrideText && isEscalationRequest(text) && lastUserPrompt) {
+    addMessage('user', text);
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+
+    streaming = true; sendBtn.disabled = true; controller = new AbortController();
+    try {
+      await escalateAndRetry(currentModel);
+    } finally {
+      streaming = false; sendBtn.disabled = false; inputEl.focus();
+    }
+    return;
+  }
+
+  addMessage('user', text);
+  if (!overrideText) {
+    lastUserPrompt = text;
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+  }
+  messages.push({ role: 'user', content: text });
+  sendBtn.disabled = true;
+  streaming = true;
+  controller = new AbortController();
+
+  try {
+    if (isFleetMode()) {
+      // Always start with the smallest model that fits
+      const startModel = getStartingModel();
+      if (!startModel) {
+        addMessage('assistant', 'No models available. Check backend and RAM.', true);
+        return;
+      }
+
+      const hist = [{ role: 'system', content: FLEET_SYSTEM_PROMPT }, ...messages];
+
+      if (!toolServerOnline) {
+        addNotice('Backend offline — cannot run models or tools', true);
+        return;
+      }
+
+      let result;
+      if (startModel.type === 'local') {
+        result = await agentLoop(startModel.name, hist);
+      } else {
+        result = await cloudAgentLoop(startModel.name, hist);
+      }
+
+    } else {
+      // Manual model selection (non-fleet mode)
+      const model = selectedModel;
+      const hist = [{ role: 'system', content: FLEET_SYSTEM_PROMPT }, ...messages];
+
+      if (toolServerOnline) {
+        await agentLoop(model, hist);
+      } else {
+        addNotice('Backend offline — cannot run models', true);
+      }
+    }
+  } catch (e) {
+    removeTyping();
+    if (e.name !== 'AbortError') addMessage('assistant', `Error: ${e.message}`, true);
+  } finally {
+    streaming = false;
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+}
+
+function clearChat() {
+  messages = [];
+  lastUserPrompt = '';
+  infoBar.textContent = '';
+  showWelcome();
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && streaming && controller) {
+    controller.abort(); streaming = false; sendBtn.disabled = false; removeTyping();
+  }
+});
+
+// ─── Init ───────────────────────────────────────────────────────
+async function init() {
+  await checkToolServer();
+  await detectSystemRAM();
+  await loadModels();
+  showWelcome();
+}
+
+init();
+inputEl.focus();
+
+// Periodic health checks
+setInterval(() => {
+  checkToolServer().then(() => {
+    if (toolServerOnline) {
+      statusDot.classList.add('connected');
+    } else {
+      statusDot.classList.remove('connected');
+      statusText.textContent = 'Backend offline';
+    }
+  });
+}, 15000);
+</script>
+</body>
+</html>
